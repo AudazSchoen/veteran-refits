@@ -8,13 +8,13 @@ import lunalib.lunaRefit.BaseRefitButton;
 
 /**
  * LunaLib refit button: opens {@link BuildInDialog} for the selected ship. Also reachable from the
- * "Ship upgrades" button under vanilla "Build in" (see {@link RefitButtonHook}).
+ * "Upgrades" button under vanilla "Build in" (see {@link RefitButtonHook}).
  */
 public class XPSModsRefitButton extends BaseRefitButton {
 
     @Override
     public String getButtonName(FleetMemberAPI member, ShipVariantAPI variant) {
-        return "Ship upgrades (Veteran Refits)";
+        return "Upgrades (Veteran Refits)";
     }
 
     @Override

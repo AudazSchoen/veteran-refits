@@ -11,16 +11,19 @@ import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.CutStyle;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
+import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
 import com.fs.starfarer.api.util.Misc;
 import lunalib.backend.ui.refit.RefitButtonAdder;
 import lunalib.lunaRefit.BaseRefitButton;
 import lunalib.lunaRefit.LunaRefitManager;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import org.apache.log4j.Logger;
 
 /**
- * While the refit screen is open, keeps a "Ship upgrades" button (with hotkey) under the vanilla
+ * While the refit screen is open, keeps an "Upgrades" button (with hotkey) under the vanilla
  * "Build in" button. Pressing it opens the {@link XPSModsRefitButton} LunaLib panel.
  *
  * Path into the game's UI (same as Progressive S-Mods and Exiled Sector):
@@ -34,6 +37,8 @@ public class RefitButtonHook implements EveryFrameScript {
     private static final float X_ALIGN_OFFSET = -5f;
     /** customData of MagicLib's "Paintjob" button (MagicPaintjobRefitPanelCreator). */
     private static final String MAGICLIB_PAINTJOB_ID = "PAINTJOB_BUTTON";
+    /** Plugin class of the buttons Exiled Sector puts under "Build in", in the same place as ours. */
+    private static final String EXILED_SECTOR_BUTTON_CLASS = "exiledsector.ui.refit.RefitButtonColumn$ColumnButton";
 
     /** Set on the first failure; the hook then stays off until the game restarts. */
     private static boolean failed = false;
@@ -117,7 +122,52 @@ public class RefitButtonHook implements EveryFrameScript {
             }
         }
         if (ours == null) ours = attach((UIPanelAPI) mods, (ButtonAPI) perm, inPicker);
-        makeRoomBelow((UIPanelAPI) mods, ours);
+        if (!stackExiledSectorBelow((UIPanelAPI) mods, (ButtonAPI) perm, ours)) makeRoomBelow((UIPanelAPI) mods, ours);
+    }
+
+    /**
+     * Exiled Sector puts its own buttons right under "Build in", where ours is, and MagicLib's "Paintjob"
+     * button under its last one. It doesn't know about our button, so move its column down: ours, its
+     * buttons, Paintjob. It only restacks its buttons when one is shown or hidden, and keeps Paintjob under
+     * its last one just like we do, so the two mods don't keep moving things back and forth.
+     *
+     * Returns false, changing nothing, if Exiled Sector's buttons aren't in this panel.
+     */
+    private static boolean stackExiledSectorBelow(UIPanelAPI mods, ButtonAPI perm, CustomPanelAPI ours) throws Throwable {
+        boolean found = false;
+        List<CustomPanelAPI> shown = new ArrayList<CustomPanelAPI>();
+        ButtonAPI paintjob = null;
+        for (Object child : UiReflect.children(mods)) {
+            if (child instanceof CustomPanelAPI) {
+                CustomPanelAPI panel = (CustomPanelAPI) child;
+                if (panel.getPlugin() == null
+                        || !EXILED_SECTOR_BUTTON_CLASS.equals(panel.getPlugin().getClass().getName())) continue;
+                found = true;
+                // Buttons it doesn't want to show are transparent and moved off screen: leave them there.
+                if (panel.getOpacity() > 0f) shown.add(panel);
+            } else if (child instanceof ButtonAPI && MAGICLIB_PAINTJOB_ID.equals(((ButtonAPI) child).getCustomData())) {
+                paintjob = (ButtonAPI) child;
+            }
+        }
+        if (!found) return false;
+
+        // Child order is Exiled Sector's own button order. Only ours is anchored to "Build in".
+        placeBelow(ours.getPosition(), perm, X_ALIGN_OFFSET);
+        UIComponentAPI last = ours;
+        for (CustomPanelAPI panel : shown) {
+            placeBelow(panel.getPosition(), last, 0f);
+            last = panel;
+        }
+        if (paintjob != null) placeBelow(paintjob.getPosition(), last, 0f);
+        return true;
+    }
+
+    /** Centres {@code p} below {@code anchor}, unless it's already there (give or take pixel rounding). */
+    private static void placeBelow(PositionAPI p, UIComponentAPI anchor, float xOffset) {
+        PositionAPI a = anchor.getPosition();
+        float dx = p.getCenterX() - (a.getCenterX() + xOffset);
+        float dy = p.getY() + p.getHeight() - (a.getY() - GAP_BELOW_BUILD_IN);
+        if (Math.abs(dx) > 1f || Math.abs(dy) > 1f) p.belowMid(anchor, GAP_BELOW_BUILD_IN).setXAlignOffset(xOffset);
     }
 
     /**
@@ -144,7 +194,7 @@ public class RefitButtonHook implements EveryFrameScript {
         CustomPanelAPI panel = Global.getSettings().createCustom(width, height, plugin);
         TooltipMakerAPI element = panel.createUIElement(width, height, false);
         element.setButtonFontOrbitron20();
-        ButtonAPI button = element.addButton("Ship upgrades", BUTTON_ID,
+        ButtonAPI button = element.addButton("Upgrades", BUTTON_ID,
                 Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.ALL, width, height, 0f);
         int key = XPSModsSettings.refitHotkey;
         if (key > 0) button.setShortcut(key, false);

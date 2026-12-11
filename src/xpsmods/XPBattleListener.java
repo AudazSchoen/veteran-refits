@@ -295,7 +295,7 @@ public class XPBattleListener extends BaseCampaignEventListener {
                     ? " [" + Keyboard.getKeyName(XPSModsSettings.refitHotkey) + "]" : "";
             StringBuilder format = new StringBuilder("Upgrade available: ");
             for (int i = 0; i < names.size(); i++) format.append(i == 0 ? "%s" : ", %s");
-            format.append(". Buy S-mod slots with Ship upgrades").append(hotkey).append(" in the refit screen.");
+            format.append(". Buy S-mod slots with Upgrades").append(hotkey).append(" in the refit screen.");
             text.addPara(format.toString(), Misc.getTextColor(), good, names.toArray(new String[0]));
         }
         text.setFontInsignia();

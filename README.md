@@ -33,7 +33,7 @@ The mod can be added to an existing save.
 
 ## How to use
 
-Open the refit screen and press **Ship upgrades** under vanilla's **Build in** button (hotkey **H**). It also appears in the add-hullmod picker and in LunaLib's refit button list.
+Open the refit screen and press **Upgrades** under vanilla's **Build in** button (hotkey **H**). It also appears in the add-hullmod picker and in LunaLib's refit button list.
 
 - **Buy a slot:** spend the ship's XP on an extra S-mod slot. This works anywhere.
 - **Build in or remove:** tick hullmods in the table, then press **Confirm (G)**. You must be docked at a market, and it costs credits.
